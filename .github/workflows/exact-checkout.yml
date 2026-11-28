@@ -1,0 +1,28 @@
+name: Exact commit
+
+on:
+  push:
+    branches:
+      - h0-probe-create
+      - p03-installed-delivery
+
+permissions:
+  contents: read
+
+jobs:
+  exact-checkout:
+    name: Verify exact checkout
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Check out and verify the pushed commit
+        shell: bash
+        run: |
+          checkout_dir="$(mktemp -d "$RUNNER_TEMP/exact-commit.XXXXXXXX")"
+          git -C "$checkout_dir" init --quiet
+          git -C "$checkout_dir" fetch --quiet --no-tags --depth=1 \
+            https://github.com/tim-osterhus/millrace-v0233-delivery-qualification.git "$GITHUB_SHA"
+          git -C "$checkout_dir" -c core.hooksPath=/dev/null checkout --quiet --detach FETCH_HEAD
+          actual="$(git -C "$checkout_dir" rev-parse --verify HEAD^{commit})"
+          test "$actual" = "$GITHUB_SHA"
+          printf 'verified_checkout=%s\n' "$actual"
